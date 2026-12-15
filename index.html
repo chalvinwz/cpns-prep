@@ -24,24 +24,26 @@
 <meta name="twitter:card" content="summary">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" crossorigin>
 <style>
 /* Layout: an exam console (adapted from cert-prep). Hub of tryout cards; inside an exam, a sticky status bar (counter, timer, submit), one question column, and a question-map rail that docks right on wide screens and folds under the question on phones. */
 :root{
   --bg:#f2f4f7; --surface:#ffffff; --surface-2:#e8ecf1; --fg:#172029; --muted:#5d6b7a; --line:#d3dae3;
-  --accent:#b35f06; --accent-soft:#fdf0dc; --accent-ink:#ffffff; --ink-on:#ffffff;
+  --accent:#1d4f91; --accent-soft:#e7eef8; --accent-ink:#ffffff; --ink-on:#ffffff;
+  --shadow:0 1px 2px rgba(16,24,40,.05),0 1px 3px rgba(16,24,40,.06); --shadow-hover:0 4px 12px rgba(16,24,40,.08),0 2px 4px rgba(16,24,40,.05);
   --good:#1b7f4c; --good-soft:#e0f3e8; --bad:#b5342b; --bad-soft:#fbe4e1; --warn:#9a6b00; --warn-soft:#fff3cc;
   --d1:#2a63b8; --d2:#b8347a; --d3:#6a45c4; --d4:#1f7f7a; --d5:#a85a1a; --d6:#5c7a1e;
   --d7:#0f7299; --d8:#7d6608; --d9:#4a5a9c; --d10:#8b4a8c; --d11:#356b3a;
   --twk:#a3341f; --tiu:#1d5fa6; --tkp:#6b4bb8;
   --font-ui:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
-  --font-mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --font-mono:var(--font-ui);
   --radius:10px;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
     --bg:#0e141b; --surface:#161e27; --surface-2:#1f2935; --fg:#e4eaf1; --muted:#97a6b6; --line:#2a3644;
-    --accent:#f0a33b; --accent-soft:#3a2a12; --accent-ink:#1a1206; --ink-on:#0e141b;
+    --accent:#7fb0f5; --accent-soft:#16263b; --accent-ink:#0b1420; --ink-on:#0e141b;
+    --shadow:none; --shadow-hover:0 0 0 1px var(--muted);
     --good:#45cf86; --good-soft:#143224; --bad:#ff7b6e; --bad-soft:#3b1f1c; --warn:#f3c452; --warn-soft:#3a2f10;
     --d1:#6ea0ec; --d2:#ea7ab8; --d3:#a98cf0; --d4:#5cc7c0; --d5:#f0a06a; --d6:#a9cc5a;
     --d7:#4fb3e6; --d8:#d8c04a; --d9:#93a2e6; --d10:#d394d4; --d11:#7fcf86;
@@ -51,7 +53,8 @@
 }
 :root[data-theme="dark"]{
   --bg:#0e141b; --surface:#161e27; --surface-2:#1f2935; --fg:#e4eaf1; --muted:#97a6b6; --line:#2a3644;
-  --accent:#f0a33b; --accent-soft:#3a2a12; --accent-ink:#1a1206; --ink-on:#0e141b;
+  --accent:#7fb0f5; --accent-soft:#16263b; --accent-ink:#0b1420; --ink-on:#0e141b;
+  --shadow:none; --shadow-hover:0 0 0 1px var(--muted);
   --good:#45cf86; --good-soft:#143224; --bad:#ff7b6e; --bad-soft:#3b1f1c; --warn:#f3c452; --warn-soft:#3a2f10;
   --d1:#6ea0ec; --d2:#ea7ab8; --d3:#a98cf0; --d4:#5cc7c0; --d5:#f0a06a; --d6:#a9cc5a;
     --d7:#4fb3e6; --d8:#d8c04a; --d9:#93a2e6; --d10:#d394d4; --d11:#7fcf86;
@@ -63,14 +66,21 @@
 body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font-ui);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
 h1,h2,h3{text-wrap:balance;margin:0;line-height:1.2}
-h1{font-size:clamp(30px,5vw,44px);font-weight:700;letter-spacing:-.02em}
-h2{font-size:22px;font-weight:600}
+h1{font-size:clamp(28px,4.4vw,40px);font-weight:700;letter-spacing:-.02em}
+h2{font-size:20px;font-weight:600;letter-spacing:-.01em}
 h3{font-size:16px;font-weight:600}
 p{margin:0}
 a{color:var(--accent)}
 button{font:inherit}
 .wrap{max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 56px}
-.eyebrow{font-family:var(--font-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.eyebrow{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.brand{display:flex;align-items:center;gap:12px}
+.brand img{border-radius:8px;display:block}
+.brand span{display:flex;flex-direction:column;font-weight:700;font-size:15px;letter-spacing:.02em;line-height:1.15}
+.brand small{font-weight:500;font-size:12px;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+.sechead{display:flex;align-items:baseline;justify-content:space-between;gap:6px 16px;flex-wrap:wrap;margin-bottom:14px}
+.sechead h2{margin:0}
+.sechead p{font-size:14px;color:var(--muted)}
 .muted{color:var(--muted)}
 .mono{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
 .stack{display:flex;flex-direction:column;gap:28px}
@@ -92,26 +102,27 @@ button{font:inherit}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 
 /* panels */
-.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:22px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:22px;box-shadow:var(--shadow)}
 .panel h2{margin-bottom:6px}
 
 /* hub */
 .vendor{margin-top:8px}
-.vendor h2{margin-bottom:12px}
+.vendor > h2{margin-bottom:12px}
 .egrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
-.ecard{display:flex;flex-direction:column;gap:10px;text-align:left;padding:18px 18px 16px;border:1.5px solid var(--line);border-radius:var(--radius);background:var(--surface);color:inherit;cursor:pointer;min-width:0}
-.ecard:hover{border-color:var(--muted)}
-.ecard .code{font-family:var(--font-mono);font-size:12px;letter-spacing:.06em;color:var(--muted)}
+.ecard{display:flex;flex-direction:column;gap:10px;text-align:left;padding:20px 20px 16px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:inherit;cursor:pointer;min-width:0;box-shadow:var(--shadow);transition:box-shadow .15s,border-color .15s,transform .15s}
+.ecard:hover{border-color:var(--accent);box-shadow:var(--shadow-hover);transform:translateY(-1px)}
+.ecard .code{align-self:flex-start;font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--accent);background:var(--accent-soft);padding:3px 8px;border-radius:6px}
 .ecard .ename{font-size:17px;font-weight:600;line-height:1.25;text-wrap:balance}
 .ecard .fmt{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
 .ecard .wmini{display:flex;height:6px;border-radius:3px;overflow:hidden;gap:2px}
 .ecard .wmini i{display:block;height:100%}
-.ecard .foot{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin-top:4px;flex-wrap:wrap}
-.ecard .foot b{color:var(--fg);font-family:var(--font-mono);font-weight:600}
+.ecard .foot{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin-top:6px;padding-top:12px;border-top:1px solid var(--line);flex-wrap:wrap}
+.ecard .foot b{color:var(--fg);font-weight:600;font-variant-numeric:tabular-nums}
 
 /* exam start */
-.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px 24px;padding:18px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.fact b{display:block;font-family:var(--font-mono);font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;padding:0;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:var(--shadow)}
+.fact{background:var(--surface);padding:16px 18px}
+.fact b{display:block;font-size:22px;font-weight:700;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
 .fact span{font-size:13px;color:var(--muted)}
 .wbar{display:flex;height:14px;border-radius:7px;overflow:hidden;gap:2px;margin-top:14px}
 .wbar i{display:block;height:100%}
@@ -122,8 +133,8 @@ button{font:inherit}
 .swatch{width:12px;height:12px;border-radius:3px;flex:none}
 .wlegend .n{font-family:var(--font-mono);font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 .modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
-.mode{display:block;padding:14px 16px;border:1.5px solid var(--line);border-radius:var(--radius);cursor:pointer;background:var(--surface)}
-.mode:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+.mode{display:block;padding:16px 18px;border:1px solid var(--line);border-radius:12px;cursor:pointer;background:var(--surface);box-shadow:var(--shadow)}
+.mode:has(input:checked){border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 1px var(--accent)}
 .mode .t{display:flex;align-items:center;gap:10px;font-weight:600}
 .mode input{margin:0;accent-color:var(--accent)}
 .mode p{font-size:14px;color:var(--muted);margin-top:6px;margin-left:26px}
@@ -260,7 +271,7 @@ kbd{font-family:var(--font-mono);font-size:11px;padding:1px 5px;border:1px solid
 @media (prefers-reduced-motion: reduce){ .progress i{transition:none} }
 
 /* ---- SKD additions ---- */
-.hubfacts{padding:14px 0}
+.hubfacts .fact{padding:14px 16px}
 .hubfacts .fact b{font-size:19px}
 .ecard:disabled{opacity:.5;cursor:not-allowed}
 .ecard:disabled:hover{border-color:var(--line)}
@@ -529,11 +540,11 @@ function cardHTML(en){
     fmt = `${SIM_N} soal · ${SIM_MIN} menit · TWK ${ST.twk.n} · TIU ${ST.tiu.n} · TKP ${ST.tkp.n}`;
   } else {
     const st = ST[en.s]; pool = poolOf(st.key).length; avail = pool > 0;
-    fmt = `${st.n} soal · ${st.minutes} menit · ambang batas ${st.pass}`;
+    fmt = `${st.n} soal · ${st.minutes} menit · ambang ${st.pass}`;
   }
-  const left = en.kind==='sim' && en.pkg ? `<span><b>${pool}</b> soal tetap · urutan CAT</span>`
-             : en.kind==='sim' ? `<span>Bank <b>${pool}</b> soal · 3 subtes</span>`
-             : `<span>Bank <b>${pool}</b> soal · ${ST[en.s].subs.length} sub-materi</span>`;
+  const left = en.kind==='sim' && en.pkg ? `<span>Set soal tetap</span>`
+             : en.kind==='sim' ? `<span>Diacak dari <b>${pool}</b> soal</span>`
+             : `<span><b>${ST[en.s].subs.length}</b> sub-materi · <b>${pool}</b> soal</span>`;
   const right = !avail ? 'Belum tersedia' : (a && !a.submittedAt ? '<span class="pill" style="background:var(--accent-soft);color:var(--accent)">BERLANGSUNG</span>' : bestHTML(en));
   return `<button type="button" class="ecard" data-open="${en.code}" ${avail?'':'disabled'}>
     <span class="code">${esc(en.short)}</span>
@@ -550,9 +561,9 @@ function renderHub(){
   app.innerHTML = `
   <div class="stack">
     <header>
-      <p class="eyebrow">Tryout · SKD CPNS 2026</p>
-      <h1 style="margin:6px 0 12px">Simulasi SKD CPNS</h1>
-      <p class="lede">Paket 1–3 berisi 110 soal tetap yang tersusun seperti di CAT BKN: TWK, lalu TIU, lalu TKP. Simulasi Acak mengambil 110 soal baru dari seluruh bank dengan komposisi sub-materi yang sama dan sebisa mungkin menghindari soal percobaan sebelumnya. Kerjakan dengan waktu seperti ujian, atau tanpa waktu dengan pembahasan di setiap soal.</p>
+      <div class="brand"><img src="icons/icon.svg" alt="" width="32" height="32"><span>SKD CPNS<small>Tryout 2026</small></span></div>
+      <h1 style="margin:22px 0 12px">Simulasi Seleksi Kompetensi Dasar</h1>
+      <p class="lede">Tryout sesuai format CAT BKN 2026, dengan penilaian per subtes dan pembahasan untuk setiap soal.</p>
     </header>
     <div class="facts hubfacts">
       <div class="fact"><b>${SIM_N} soal</b><span>TWK ${ST.twk.n} · TIU ${ST.tiu.n} · TKP ${ST.tkp.n}</span></div>
@@ -561,14 +572,14 @@ function renderHub(){
       <div class="fact"><b>${SIM_MAX}</b><span>skor maksimal</span></div>
     </div>
     <section class="vendor">
-      <h2>Simulasi lengkap</h2>
+      <div class="sechead"><h2>Simulasi lengkap</h2><p>${SIM_N} soal · ${SIM_MIN} menit · TWK, TIU, dan TKP</p></div>
       <div class="egrid">${CAT.filter(c=>c.kind==='sim').map(cardHTML).join('')}</div>
     </section>
     <section class="vendor">
-      <h2>Latihan per subtes</h2>
+      <div class="sechead"><h2>Latihan per subtes</h2><p>Satu subtes penuh atau satu sub-materi</p></div>
       <div class="egrid">${CAT.filter(c=>c.kind==='drill').map(cardHTML).join('')}</div>
     </section>
-    <p class="note">Soal ditulis orisinal mengikuti kisi-kisi SKD (TWK: nasionalisme, integritas, bela negara, pilar negara, bahasa negara; TIU: verbal, numerik, figural; TKP: pelayanan publik, jejaring kerja, sosial budaya, TIK, profesionalisme, antiradikalisme), bukan soal asli BKN. Riwayat pengerjaan tersimpan di peramban ini saja.</p>
+    <p class="note">Soal disusun berdasarkan kisi-kisi SKD 2026 dan bukan soal resmi BKN. Riwayat pengerjaan tersimpan di perangkat ini.</p>
   </div>`;
 }
 
@@ -582,8 +593,8 @@ function renderStart(){
   if (en.kind==='sim'){
     eyebrow = 'SKD CPNS 2026 · ' + (en.pkg ? 'Paket '+en.pkg : 'Acak');
     lede = en.pkg
-      ? `${SIM_N} soal tetap dari Paket ${en.pkg}, berurutan TWK, TIU, lalu TKP seperti di CAT BKN. Urutan pilihan jawaban diacak setiap percobaan.`
-      : `${SIM_N} soal diambil dari seluruh paket dengan komposisi sub-materi sesuai kisi-kisi, berurutan TWK, TIU, lalu TKP. Soal dari percobaan acak sebelumnya dihindari selama bank soal mencukupi.`;
+      ? `Satu set ${SIM_N} soal dengan susunan TWK, TIU, dan TKP sesuai format CAT BKN.`
+      : `${SIM_N} soal pilihan acak dengan komposisi sesuai kisi-kisi SKD 2026.`;
     facts = `
       <div class="fact"><b>${SIM_N}</b><span>soal per percobaan</span></div>
       <div class="fact"><b>${SIM_MIN} menit</b><span>batas waktu mode ujian</span></div>
@@ -596,8 +607,8 @@ function renderStart(){
     const st = ST[en.s];
     eyebrow = 'SKD CPNS 2026 · Latihan ' + st.short;
     lede = sub
-      ? `Semua soal sub-materi ${SUB[sub].name} dari seluruh paket, diacak (paling banyak ${SUB_MAX_ITEMS} soal). Waktu 0,9 menit per soal.`
-      : `${st.n} soal ${st.name} dari seluruh paket dengan komposisi sub-materi sesuai kisi-kisi SKD. Waktunya ${st.minutes} menit, sebanding dengan ${SIM_MIN} menit untuk ${SIM_N} soal.`;
+      ? `Latihan terfokus pada sub-materi ${SUB[sub].name}, hingga ${SUB_MAX_ITEMS} soal.`
+      : `${st.n} soal ${st.name} dengan komposisi sesuai kisi-kisi SKD 2026.`;
     const thrPct = st.pass/st.max*100;
     facts = `
       <div class="fact"><b>${plan.n}</b><span>soal per percobaan</span></div>
@@ -610,7 +621,7 @@ function renderStart(){
         <option value="">Semua sub-materi (${st.n} soal)</option>
         ${st.subs.map(d => { const c = poolOf(st.key, d.key).length; return `<option value="${d.key}" ${sub===d.key?'selected':''} ${c?'':'disabled'}>${esc(d.name)} (${Math.min(SUB_MAX_ITEMS,c)} soal)</option>`; }).join('')}
       </select>
-      <small>Pilih satu sub-materi untuk berlatih bagian yang masih lemah.</small></label>`;
+      <small>Pilih satu sub-materi untuk latihan terfokus.</small></label>`;
   }
   const canStart = plan.n > 0;
   const showAvoid = !(en.kind==='sim' && en.pkg);
@@ -618,7 +629,7 @@ function renderStart(){
   app.innerHTML = `
   <div class="stack">
     <header>
-      <button class="crumb" data-act="hub">← Semua simulasi</button>
+      <button class="crumb" data-act="hub">← Beranda</button>
       <p class="eyebrow" style="margin-top:14px">${esc(eyebrow)}</p>
       <h1 style="margin:6px 0 12px">${esc(en.name)}</h1>
       <p class="lede">${esc(lede)}</p>
@@ -645,13 +656,13 @@ function renderStart(){
     </section>` : ''}
 
     <section class="stack" style="gap:16px">
-      <h2>Mulai percobaan baru</h2>
+      <h2>Mulai</h2>
       ${extra}
       <div class="modes" role="radiogroup" aria-label="Mode">
-        <label class="mode"><span class="t"><input type="radio" name="mode" id="mode-exam" value="exam" ${state.startMode==='exam'?'checked':''}> Mode ujian</span><p>Hitung mundur ${plan.minutes} menit, tandai soal yang masih ragu, dan kunci jawaban baru terlihat setelah dikumpulkan. Paling mirip dengan ujian sebenarnya.</p></label>
-        <label class="mode"><span class="t"><input type="radio" name="mode" id="mode-practice" value="practice" ${state.startMode==='practice'?'checked':''}> Mode latihan</span><p>Tanpa batas waktu. Periksa jawaban di setiap soal dan baca pembahasannya sebelum lanjut.</p></label>
+        <label class="mode"><span class="t"><input type="radio" name="mode" id="mode-exam" value="exam" ${state.startMode==='exam'?'checked':''}> Mode ujian</span><p>Waktu ${plan.minutes} menit. Jawaban dan pembahasan ditampilkan setelah dikumpulkan.</p></label>
+        <label class="mode"><span class="t"><input type="radio" name="mode" id="mode-practice" value="practice" ${state.startMode==='practice'?'checked':''}> Mode latihan</span><p>Tanpa batas waktu. Jawaban dan pembahasan ditampilkan di setiap soal.</p></label>
       </div>
-      ${showAvoid ? `<label class="check"><input type="checkbox" id="avoid" ${state.avoidRepeat?'checked':''}> Hindari soal dari percobaan sebelumnya selama bank soal mencukupi</label>` : ''}
+      ${showAvoid ? `<label class="check"><input type="checkbox" id="avoid" ${state.avoidRepeat?'checked':''}> Utamakan soal yang belum pernah dikerjakan</label>` : ''}
       <div class="row">
         <button class="btn primary" data-act="start" ${canStart?'':'disabled'}>${startLabel()}</button>
         <span class="hint hide-sm">Keyboard: <kbd>←</kbd> <kbd>→</kbd> pindah · <kbd>A</kbd>–<kbd>E</kbd> / <kbd>1</kbd>–<kbd>5</kbd> pilih · <kbd>F</kbd> tandai</span>

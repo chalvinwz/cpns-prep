@@ -538,7 +538,7 @@ function cardHTML(en){
   let pool, avail, fmt;
   if (en.kind==='sim'){
     pool = en.pkg ? pkgItems(en.pkg).length : ITEMS.length; avail = pool > 0;
-    fmt = `${SIM_N} soal · ${SIM_MIN} menit · TWK ${ST.twk.n} · TIU ${ST.tiu.n} · TKP ${ST.tkp.n}`;
+    fmt = `${SIM_N} soal · ${SIM_MIN} menit`;
   } else {
     const st = ST[en.s]; pool = poolOf(st.key).length; avail = pool > 0;
     fmt = `${st.n} soal · ${st.minutes} menit · ambang ${st.pass}`;

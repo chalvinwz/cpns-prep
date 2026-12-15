@@ -10,7 +10,7 @@ Format mengikuti SKD 2026 (KepmenPANRB 674/2026): 110 soal dalam 100 menit, yait
 | Simulasi SKD · Paket 1 | 110 soal tetap, urutan TWK → TIU → TKP | 100 menit |
 | Simulasi SKD · Paket 2 | 110 soal tetap, urutan TWK → TIU → TKP | 100 menit |
 | Simulasi SKD · Paket 3 | 110 soal tetap, urutan TWK → TIU → TKP | 100 menit |
-| Simulasi SKD · Acak | 110 soal dari semua paket, komposisi sesuai kisi-kisi | 100 menit |
+| Simulasi SKD · Acak | 110 soal dari semua paket, mencakup semua sub-materi kisi-kisi | 100 menit |
 | Latihan TWK / TIU / TKP | 30 / 35 / 45 soal per subtes, atau satu sub-materi (maks. 20 soal) | 27 / 32 / 41 menit, atau 0,9 menit per soal |
 
 Isi bank soal:
@@ -24,7 +24,7 @@ Isi bank soal:
 
 Setiap pilihan punya mode ujian (dengan hitung mundur, nilai keluar setelah dikumpulkan) dan mode latihan (tanpa waktu, jawaban diperiksa per soal). Hasilnya menampilkan skor tiap subtes terhadap ambang batas, skor per sub-materi, dan tinjauan jawaban dengan pembahasan.
 
-Semua soal ditulis orisinal mengikuti kisi-kisi SKD. Soal-soal ini bukan soal asli BKN.
+Semua soal ditulis orisinal mengikuti sub-materi kisi-kisi SKD 2026 (KepmenPANRB 674/2026, bagian F): TWK 5 sub-materi, TIU 10 sub-materi (verbal: silogisme, penalaran induktif, analitis; numerik: berhitung, deret angka, perbandingan kuantitatif, soal cerita; figural: serial, analogi, penalaran matriks), dan TKP 6 aspek. Jumlah soal per sub-materi ditentukan sendiri karena tidak diatur dalam kisi-kisi. Soal-soal ini bukan soal asli BKN.
 
 ## Pakai di perangkat apa saja
 

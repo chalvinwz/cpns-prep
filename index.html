@@ -109,6 +109,7 @@ button{font:inherit}
 .vendor{margin-top:8px}
 .vendor > h2{margin-bottom:12px}
 .egrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.egrid.sims{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
 .ecard{display:flex;flex-direction:column;gap:10px;text-align:left;padding:20px 20px 16px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:inherit;cursor:pointer;min-width:0;box-shadow:var(--shadow);transition:box-shadow .15s,border-color .15s,transform .15s}
 .ecard:hover{border-color:var(--accent);box-shadow:var(--shadow-hover);transform:translateY(-1px)}
 .ecard .code{align-self:flex-start;font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--accent);background:var(--accent-soft);padding:3px 8px;border-radius:6px}
@@ -126,7 +127,7 @@ button{font:inherit}
 .fact span{font-size:13px;color:var(--muted)}
 .wbar{display:flex;height:14px;border-radius:7px;overflow:hidden;gap:2px;margin-top:14px}
 .wbar i{display:block;height:100%}
-.wlegend{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px 20px;margin-top:14px;font-size:14px}
+.wlegend{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:8px 20px;margin-top:14px;font-size:14px}
 .wlegend ul{margin:0;padding:0;display:contents}
 .wlegend li{display:flex;align-items:center;gap:10px;list-style:none;min-width:0}
 .wlegend li span.t{flex:1;min-width:0}
@@ -573,7 +574,7 @@ function renderHub(){
     </div>
     <section class="vendor">
       <div class="sechead"><h2>Simulasi lengkap</h2><p>${SIM_N} soal · ${SIM_MIN} menit · TWK, TIU, dan TKP</p></div>
-      <div class="egrid">${CAT.filter(c=>c.kind==='sim').map(cardHTML).join('')}</div>
+      <div class="egrid sims">${CAT.filter(c=>c.kind==='sim').map(cardHTML).join('')}</div>
     </section>
     <section class="vendor">
       <div class="sechead"><h2>Latihan per subtes</h2><p>Satu subtes penuh atau satu sub-materi</p></div>
@@ -596,10 +597,10 @@ function renderStart(){
       ? `Satu set ${SIM_N} soal dengan susunan TWK, TIU, dan TKP sesuai format CAT BKN.`
       : `${SIM_N} soal pilihan acak dengan komposisi sesuai kisi-kisi SKD 2026.`;
     facts = `
-      <div class="fact"><b>${SIM_N}</b><span>soal per percobaan</span></div>
+      <div class="fact"><b>${SIM_N} soal</b><span>TWK ${ST.twk.n} · TIU ${ST.tiu.n} · TKP ${ST.tkp.n}</span></div>
       <div class="fact"><b>${SIM_MIN} menit</b><span>batas waktu mode ujian</span></div>
       <div class="fact"><b>${ST.twk.pass}/${ST.tiu.pass}/${ST.tkp.pass}</b><span>ambang batas TWK/TIU/TKP</span></div>
-      <div class="fact"><b>${en.pkg ? pkgItems(en.pkg).length : ITEMS.length}</b><span>${en.pkg ? 'soal di paket ini' : 'soal di bank'}</span></div>`;
+      <div class="fact"><b>${en.pkg ? SIM_MAX : ITEMS.length}</b><span>${en.pkg ? 'skor maksimal' : 'soal di bank'}</span></div>`;
     legend = SUBTESTS.map(st => { const c = en.pkg ? pkgItems(en.pkg).filter(q=>q.s===st.key).length : poolOf(st.key).length;
       return `<li><i class="swatch" style="background:${st.css}"></i><span class="t">${esc(st.short)} · ${esc(st.name)}</span><span class="n">${st.n} soal · ambang ${st.pass}${en.pkg ? '' : ' · '+c+' di bank'}</span></li>`; }).join('');
     if (en.pkg && plan.n !== SIM_N) extra = `<p class="warnbox">Paket ini baru berisi ${plan.n} dari ${SIM_N} soal. Skor subtes yang belum lengkap dibandingkan secara proporsional (setara) dengan ambang batasnya.</p>`;

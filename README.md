@@ -30,7 +30,7 @@ Semua soal ditulis orisinal mengikuti sub-materi kisi-kisi SKD 2026 (KepmenPANRB
 
 - Buka URL di peramban mana pun. Setelah kunjungan pertama, aplikasi juga bisa dipakai offline.
 - Pasang seperti aplikasi: di iPhone, Safari → Bagikan → **Tambahkan ke Layar Utama**. Di Android atau Chrome/Edge desktop, pilih **Instal aplikasi** di menu peramban.
-- Riwayat skor, percobaan yang belum selesai, dan soal yang sudah muncul hanya tersimpan di peramban itu. Ponsel dan laptop menyimpan riwayat masing-masing, dan di iPhone aplikasi di layar utama punya riwayat sendiri yang terpisah dari Safari.
+- Riwayat skor (termasuk rincian per sub-materi), percobaan yang belum selesai, dan soal yang sudah muncul hanya tersimpan di peramban itu. Ponsel dan laptop menyimpan riwayat masing-masing, dan di iPhone aplikasi di layar utama punya riwayat sendiri yang terpisah dari Safari.
 
 ## Berkas
 

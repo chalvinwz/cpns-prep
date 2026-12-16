@@ -146,6 +146,13 @@ button{font:inherit}
 .hist th{text-align:left;font-weight:500;color:var(--muted);font-size:12px;letter-spacing:.04em;text-transform:uppercase;padding:0 0 8px}
 .hist td{padding:8px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
 .hist td.r,.hist th.r{text-align:right}
+.hist .hsub td{border-top:0;padding-top:0}
+.hist summary{cursor:pointer;color:var(--muted);font-size:13px;width:fit-content}
+.hgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px 28px;padding:10px 0 6px}
+.hgrid h3{margin:0 0 4px;font-size:13px}
+.hgrid ul{list-style:none;margin:0;padding:0;font-size:13px}
+.hgrid li{display:flex;justify-content:space-between;gap:12px;padding:3px 0}
+.hgrid li .mono{white-space:nowrap}
 .pill{display:inline-block;font-family:var(--font-mono);font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px}
 .pill.pass{background:var(--good-soft);color:var(--good)}
 .pill.fail{background:var(--bad-soft);color:var(--bad)}
@@ -685,7 +692,18 @@ function histRowHTML(en, h){
   const mode = (h.mode==='exam' ? 'Ujian' : 'Latihan') + (h.sub && SUB[h.sub] ? ' · ' + esc(SUB[h.sub].name) : '');
   const detail = en.kind==='sim' && h.subs ? `<br><span class="muted" style="font-size:12px">${SUBTESTS.filter(st=>h.subs[st.key]).map(st=>st.short+' '+h.subs[st.key][0]).join(' · ')}</span>` : ` · ${Math.round(h.score/h.max*100)}%`;
   const label = en.kind==='sim' ? (h.pass ? 'LULUS' : 'BELUM') : (h.pass ? 'MEMENUHI' : 'BELUM');
-  return `<tr><td>${esc(fmtDate(h.date))}</td><td>${mode}</td><td class="r mono">${h.score}/${h.max}${detail}</td><td class="r mono">${esc(fmtDur(h.timeUsed))}</td><td class="r"><span class="pill ${h.pass?'pass':'fail'}">${label}</span></td></tr>`;
+  return `<tr><td>${esc(fmtDate(h.date))}</td><td>${mode}</td><td class="r mono">${h.score}/${h.max}${detail}</td><td class="r mono">${esc(fmtDur(h.timeUsed))}</td><td class="r"><span class="pill ${h.pass?'pass':'fail'}">${label}</span></td></tr>${histSubHTML(h)}`;
+}
+// per sub-materi breakdown, weakest first; attempts saved before this was recorded have no h.ds
+function histSubHTML(h){
+  if (!h.ds || h.sub) return '';
+  const groups = SUBTESTS.map(st => {
+    const rows = st.subs.filter(d => h.ds[d.key] && h.ds[d.key][1]).map(d => { const [ok, n, pts] = h.ds[d.key];
+      return { name:d.name, pct:Math.round((st.key==='tkp' ? pts/n/5 : ok/n)*100), num: st.key==='tkp' ? `${fmtNum(pts/n)} poin` : `${ok}/${n}` }; })
+      .sort((x,y) => x.pct-y.pct);
+    return rows.length ? `<div><h3>${esc(st.short)}</h3><ul>${rows.map(r => `<li><span>${esc(r.name)}</span><span class="mono">${r.num} · ${r.pct}%</span></li>`).join('')}</ul></div>` : '';
+  }).join('');
+  return groups ? `<tr class="hsub"><td colspan="5"><details><summary>Rincian sub-materi</summary><div class="hgrid">${groups}</div></details></td></tr>` : '';
 }
 
 function topbarHTML(){
@@ -1009,7 +1027,8 @@ function checkAnswer(){ const a = attempt(), q = qAt(a.cur); if (!has(selOf(q)))
 function historyEntry(a){
   const R = a.result, subs = {};
   R.sts.forEach(k => { const S = R.per[k]; subs[k] = [S.score, S.max, S.pass]; });
-  return { date:a.submittedAt, mode:a.mode, sub:a.sub||null, n:R.total, score:R.score, max:R.max, pass:R.pass, subs, timeUsed:R.timeUsed };
+  const ds = {}; for (const k in R.perSub){ const D = R.perSub[k]; ds[k] = [D.correct, D.count, D.pts]; }   // per sub-materi
+  return { date:a.submittedAt, mode:a.mode, sub:a.sub||null, n:R.total, score:R.score, max:R.max, pass:R.pass, subs, ds, timeUsed:R.timeUsed };
 }
 function submit(){
   const a = attempt(); if (!a || a.submittedAt) return;

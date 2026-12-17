@@ -12,6 +12,7 @@ Format mengikuti SKD 2026 (KepmenPANRB 674/2026): 110 soal dalam 100 menit, yait
 | Simulasi SKD · Paket 3 | 110 soal tetap, urutan TWK → TIU → TKP | 100 menit |
 | Simulasi SKD · Acak | 110 soal dari semua paket, mencakup semua sub-materi kisi-kisi | 100 menit |
 | Latihan TWK / TIU / TKP | 30 / 35 / 45 soal per subtes, atau satu sub-materi (maks. 20 soal) | 27 / 32 / 41 menit, atau 0,9 menit per soal |
+| Ulangi soal salah | Soal yang pernah salah di semua percobaan (maks. 20 soal per latihan) | Tanpa batas waktu |
 
 Isi bank soal:
 
@@ -24,13 +25,15 @@ Isi bank soal:
 
 Setiap pilihan punya mode ujian (dengan hitung mundur, nilai keluar setelah dikumpulkan) dan mode latihan (tanpa waktu, jawaban diperiksa per soal). Hasilnya menampilkan skor tiap subtes terhadap ambang batas, skor per sub-materi, dan tinjauan jawaban dengan pembahasan.
 
+Percobaan lama bisa dibuka lagi dari **Riwayat percobaan** (30 terakhir per pilihan). Pembahasannya disembunyikan sampai diminta, supaya soal bisa dicoba dulu. Soal yang salah masuk ke **Ulangi soal salah** dan keluar setelah dijawab benar di 2 hari berbeda. Untuk TKP, pilihan bernilai 3 poin atau kurang dihitung salah.
+
 Semua soal ditulis orisinal mengikuti sub-materi kisi-kisi SKD 2026 (KepmenPANRB 674/2026, bagian F): TWK 5 sub-materi, TIU 10 sub-materi (verbal: silogisme, penalaran induktif, analitis; numerik: berhitung, deret angka, perbandingan kuantitatif, soal cerita; figural: serial, analogi, penalaran matriks), dan TKP 6 aspek. Jumlah soal per sub-materi ditentukan sendiri karena tidak diatur dalam kisi-kisi. Soal-soal ini bukan soal asli BKN.
 
 ## Pakai di perangkat apa saja
 
 - Buka URL di peramban mana pun. Setelah kunjungan pertama, aplikasi juga bisa dipakai offline.
 - Pasang seperti aplikasi: di iPhone, Safari → Bagikan → **Tambahkan ke Layar Utama**. Di Android atau Chrome/Edge desktop, pilih **Instal aplikasi** di menu peramban.
-- Riwayat skor (termasuk rincian per sub-materi), percobaan yang belum selesai, dan soal yang sudah muncul hanya tersimpan di peramban itu. Ponsel dan laptop menyimpan riwayat masing-masing, dan di iPhone aplikasi di layar utama punya riwayat sendiri yang terpisah dari Safari.
+- Riwayat skor (termasuk soal dan jawabannya), daftar soal salah, percobaan yang belum selesai, dan soal yang sudah muncul hanya tersimpan di peramban itu. Ponsel dan laptop menyimpan riwayat masing-masing, dan di iPhone aplikasi di layar utama punya riwayat sendiri yang terpisah dari Safari.
 
 ## Berkas
 

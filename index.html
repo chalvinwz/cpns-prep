@@ -147,6 +147,7 @@ button{font:inherit}
 .hist td{padding:8px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
 .hist td.r,.hist th.r{text-align:right}
 .hist .hsub td{border-top:0;padding-top:0}
+.hist .hsub .btn{margin-bottom:6px}
 .hist summary{cursor:pointer;color:var(--muted);font-size:13px;width:fit-content}
 .hgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px 28px;padding:10px 0 6px}
 .hgrid h3{margin:0 0 4px;font-size:13px}
@@ -281,6 +282,7 @@ kbd{font-family:var(--font-mono);font-size:11px;padding:1px 5px;border:1px solid
 /* ---- SKD additions ---- */
 .hubfacts .fact{padding:14px 16px}
 .hubfacts .fact b{font-size:19px}
+.facts.three{grid-template-columns:repeat(3,minmax(0,1fr))}
 .ecard:disabled{opacity:.5;cursor:not-allowed}
 .ecard:disabled:hover{border-color:var(--line)}
 .field{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600}
@@ -376,14 +378,15 @@ const CAT = [
   { code:'tiu', kind:'drill', s:'tiu', short:'TIU', name:'Latihan TIU' },
   { code:'tkp', kind:'drill', s:'tkp', short:'TKP', name:'Latihan TKP' }
 ];
-const CX = {}; CAT.forEach(c => CX[c.code] = c);
+const REDO = { code:'ulang', kind:'redo', short:'ULANGI', name:'Ulangi soal salah' };
+const CX = {}; CAT.forEach(c => CX[c.code] = c); CX[REDO.code] = REDO;
 
 let ITEMS = [];       // all questions
 let QBY = {};         // id -> question
 const LETTERS = 'ABCDE';
 const LS_KEY = 'cpns-skd-state-v1';
 
-let state = { view:'hub', exam:null, attempts:{}, history:{}, lastUsed:{}, drillSub:{}, reviewing:false, confirming:false, filter:'all', startMode:'exam', avoidRepeat:true };
+let state = { view:'hub', exam:null, attempts:{}, history:{}, lastUsed:{}, drillSub:{}, redo:{}, old:null, reviewing:false, confirming:false, filter:'all', startMode:'exam', avoidRepeat:true };
 let timerId = null;
 const app = document.getElementById('app');
 
@@ -392,7 +395,7 @@ function lsGet(k){ try{ const v = localStorage.getItem(k); return v ? JSON.parse
 function lsSet(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
 function persist(){
   const attempts = {}; for (const c in state.attempts){ const a = state.attempts[c]; if (a && !a.submittedAt) attempts[c] = a; }
-  lsSet(LS_KEY, { attempts, history:state.history, lastUsed:state.lastUsed, drillSub:state.drillSub, startMode:state.startMode, avoidRepeat:state.avoidRepeat });
+  lsSet(LS_KEY, { attempts, history:state.history, lastUsed:state.lastUsed, drillSub:state.drillSub, redo:state.redo, startMode:state.startMode, avoidRepeat:state.avoidRepeat });
 }
 
 // ---------- helpers ----------
@@ -457,6 +460,10 @@ function poolOf(s, sub){ return ITEMS.filter(q => q.s===s && (!sub || q.d===sub)
 function pkgItems(p){ return ITEMS.filter(q => q.p===p); }
 function buildQids(en, opts){
   opts = opts || {}; const used = opts.used || new Set();
+  if (en.kind==='redo'){   // most often wrong first, then back in TWK → TIU → TKP order
+    const ids = shuffle(redoIds(redoSub()).due).sort((x,y) => state.redo[y].n - state.redo[x].n).slice(0, SUB_MAX_ITEMS);
+    return SUBTESTS.flatMap(st => ids.filter(id => QBY[id].s===st.key));
+  }
   if (en.kind==='sim' && en.pkg)   // fixed package, CAT BKN order: TWK → TIU → TKP, id order inside each
     return SUBTESTS.flatMap(st => ITEMS.filter(q => q.p===en.pkg && q.s===st.key).sort(idCmp)).map(q=>q.id);
   if (en.kind==='sim')
@@ -466,6 +473,7 @@ function buildQids(en, opts){
   return sampleSubtest(st, poolOf(st.key), used).map(q=>q.id);
 }
 function planFor(en, sub){
+  if (en.kind==='redo'){ const n = Math.min(SUB_MAX_ITEMS, redoIds(redoSub()).due.length); return { n, minutes:Math.max(1, Math.ceil(n*9/10)) }; }
   if (en.kind==='sim'){ const n = en.pkg ? pkgItems(en.pkg).length : Math.min(SIM_N, ITEMS.length); return { n, minutes:SIM_MIN }; }
   const st = ST[en.s];
   if (sub){ const n = Math.min(SUB_MAX_ITEMS, poolOf(st.key, sub).length); return { n, minutes:Math.max(1, Math.ceil(n*9/10)) }; }
@@ -481,6 +489,27 @@ function newAttempt(en, mode, sub, avoid){
   return { exam:en.code, mode, sub:sub||null, minutes, qids, perm, answers:{}, flags:{}, checked:{}, cur:0, startedAt:now, endsAt: mode==='exam' ? now + minutes*60000 : null, submittedAt:null, result:null };
 }
 function permOf(a, q){ return (a.perm && a.perm[q.id]) || q.o.map((_,i)=>i); }
+
+// ---------- soal salah ----------
+// state.redo[id] = { n: times wrong, ok: days answered right since the last mistake, done: right on REDO_DAYS different days }
+const REDO_DAYS = 2;
+function dayKey(ts){ const d = new Date(ts); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+function isGood(q, sel){ const p = ptsOf(q, sel); return q.s==='tkp' ? p>=4 : p===5; }
+function redoSub(){ const s = state.drillSub[REDO.code]; return ST[s] ? s : ''; }
+function redoIds(s){
+  const today = dayKey(Date.now()), all = Object.keys(state.redo).filter(id => QBY[id] && (!s || QBY[id].s===s));
+  const open = all.filter(id => !state.redo[id].done);
+  return { open, due:open.filter(id => !state.redo[id].ok.includes(today)), done:all.filter(id => state.redo[id].done) };
+}
+function recordRedo(a){
+  const day = dayKey(a.submittedAt);
+  for (const id of a.qids){
+    const q = QBY[id], sel = a.answers[id], rec = state.redo[id];
+    if (!has(sel) && a.mode!=='exam') continue;          // skipped in practice: says nothing about the answer
+    if (!isGood(q, sel)) state.redo[id] = { n:(rec ? rec.n : 0)+1, ok:[] };
+    else if (rec && !rec.done && !rec.ok.includes(day)){ rec.ok.push(day); if (rec.ok.length >= REDO_DAYS) rec.done = true; }
+  }
+}
 
 // ---------- grading ----------
 function grade(a){
@@ -521,6 +550,7 @@ function render(){
   if (state.view==='hub') renderHub();
   else if (state.view==='start') renderStart();
   else if (state.view==='exam') { state.reviewing ? renderReview() : renderExam(); }
+  else if (state.view==='old') renderOld();
   else renderResults();
 }
 
@@ -563,6 +593,17 @@ function cardHTML(en){
   </button>`;
 }
 
+function redoCardHTML(){
+  const R = redoIds(''), a = state.attempts[REDO.code], any = R.open.length + R.done.length > 0;
+  const right = a && !a.submittedAt ? '<span class="pill" style="background:var(--accent-soft);color:var(--accent)">BERLANGSUNG</span>' : `<b>${R.done.length}</b> dikuasai`;
+  return `<button type="button" class="ecard" data-open="${REDO.code}" ${any?'':'disabled'}>
+    <span class="code">${REDO.short}</span>
+    <span class="ename">${REDO.name}</span>
+    <span class="fmt">${any ? `${R.due.length} soal siap diulang hari ini` : 'Belum ada soal salah yang tercatat'}</span>
+    <span class="foot"><span><b>${R.open.length}</b> soal di daftar</span><span>${right}</span></span>
+  </button>`;
+}
+
 function renderHub(){
   setHash('');
   app.className = 'wrap';
@@ -587,16 +628,21 @@ function renderHub(){
       <div class="sechead"><h2>Latihan per subtes</h2><p>Satu subtes penuh atau satu sub-materi</p></div>
       <div class="egrid">${CAT.filter(c=>c.kind==='drill').map(cardHTML).join('')}</div>
     </section>
+    <section class="vendor">
+      <div class="sechead"><h2>Ulangi</h2><p>Soal yang pernah salah di semua percobaan</p></div>
+      <div class="egrid">${redoCardHTML()}</div>
+    </section>
     <p class="note">Sub-materi soal mengikuti kisi-kisi SKD 2026 (KepmenPANRB 674/2026), tetapi soalnya bukan soal resmi BKN dan jumlah soal per sub-materi bukan ketentuan resmi. Riwayat pengerjaan tersimpan di perangkat ini.</p>
   </div>`;
 }
 
 function renderStart(){
   const en = entry(); setHash(en.code);
+  if (en.kind==='redo') return renderRedoStart();
   const resume = attempt() && !attempt().submittedAt ? attempt() : null;
   const sub = validSub(en, state.drillSub[en.code]);
   const plan = planFor(en, sub);
-  const hist = histOf(en.code).slice().reverse().slice(0,8);
+  const hist = histOf(en.code).slice().reverse();
   let eyebrow, lede, facts, legend, extra = '';
   if (en.kind==='sim'){
     eyebrow = 'SKD CPNS 2026 · ' + (en.pkg ? 'Paket '+en.pkg : 'Acak');
@@ -687,6 +733,103 @@ function renderStart(){
     </section>` : ''}
   </div>`;
 }
+function renderRedoStart(){
+  const s = redoSub(), R = redoIds(s), plan = planFor(REDO), resume = attempt() && !attempt().submittedAt ? attempt() : null;
+  const once = R.open.length - R.due.length;
+  app.className = 'wrap';
+  app.innerHTML = `
+  <div class="stack">
+    <header>
+      <button class="crumb" data-act="hub">← Beranda</button>
+      <p class="eyebrow" style="margin-top:14px">SKD CPNS 2026 · Ulangi</p>
+      <h1 style="margin:6px 0 12px">${REDO.name}</h1>
+      <p class="lede">Soal yang salah masuk ke daftar ini. Soal keluar setelah dijawab benar di ${REDO_DAYS} hari berbeda, dan masuk lagi kalau salah lagi.</p>
+    </header>
+    <section>
+      <div class="facts hubfacts three">
+        <div class="fact"><b>${R.due.length}</b><span>siap diulang hari ini</span></div>
+        <div class="fact"><b>${once}</b><span>sudah benar hari ini, lanjut besok</span></div>
+        <div class="fact"><b>${R.done.length}</b><span>sudah dikuasai</span></div>
+      </div>
+    </section>
+    ${resume ? `
+    <section class="panel resume">
+      <div class="row spread">
+        <div><h2>Latihan belum selesai</h2>
+          <p class="muted" style="font-size:14px">${resume.qids.filter(id=>has(resume.answers[id])).length} dari ${resume.qids.length} dijawab</p></div>
+        <div class="row"><button class="btn ghost" data-act="discard">Buang</button><button class="btn primary" data-act="resume">Lanjutkan</button></div>
+      </div>
+    </section>` : ''}
+    <section class="stack" style="gap:16px">
+      <h2>Mulai</h2>
+      <label class="field">Subtes
+        <select id="subsel">
+          <option value="">Semua subtes (${redoIds('').due.length} soal)</option>
+          ${SUBTESTS.map(st => `<option value="${st.key}" ${s===st.key?'selected':''}>${st.short} (${redoIds(st.key).due.length} soal)</option>`).join('')}
+        </select>
+        <small>Maksimal ${SUB_MAX_ITEMS} soal per latihan, mulai dari yang paling sering salah.</small></label>
+      ${plan.n ? '' : `<p class="note">${R.open.length ? 'Semua soal di daftar ini sudah benar hari ini. Ulangi lagi besok.' : 'Tidak ada soal di daftar ini.'}</p>`}
+      <div class="row"><button class="btn primary" data-act="start" ${plan.n?'':'disabled'}>Mulai ${plan.n || ''} soal</button></div>
+    </section>
+    <p class="note">TWK dan TIU dihitung salah kalau jawabannya salah atau kosong di mode ujian. TKP masuk daftar kalau pilihanmu bernilai 3 poin atau kurang.</p>
+  </div>`;
+}
+
+// ---------- percobaan lama ----------
+function openOld(date){ state.old = { code:state.exam, date, show:{} }; state.view = 'old'; state.filter = 'all'; render(); window.scrollTo({top:0}); }
+function oldEntry(){ return state.old ? histOf(state.old.code).find(h => h.date===state.old.date && h.rv) : null; }
+// the saved entry in the shape of an attempt, so the results markup can be reused
+function oldAttempt(h){
+  const v = h.rv, A = { qids:[], answers:{}, flags:{}, perm:{}, known:!!v.a };
+  v.q.forEach((id,i) => { const q = QBY[id]; if (!q) return; A.qids.push(id);
+    if (v.a && v.a[i]>=0) A.answers[id] = v.a[i];
+    if (v.p && v.p[i].length===q.o.length) A.perm[id] = v.p[i].split('').map(Number); });
+  (v.f||[]).forEach(id => A.flags[id] = true);
+  return A;
+}
+function oldBodyHTML(A, id){
+  const q = QBY[id], sel = has(A.answers[id]) ? A.answers[id] : null, shown = !!state.old.show[id], p = permOf(A, q);
+  const rec = state.redo[id], listed = rec && !rec.done;
+  const expl = !shown ? '' : A.known ? explHTML(A, q, sel, 'review')
+    : `<div class="expl"><p class="eyebrow">${q.s==='tkp' ? 'Terbaik: huruf' : 'Jawaban'} ${LETTERS[p.indexOf(bestOpt(q))]}</p><p>${fmtText(q.e)}</p></div>`;
+  return `${stemHTML(q)}${optionsHTML(q, sel, shown ? 'checked' : 'view', p)}${expl}
+    <div class="row" style="margin-top:14px">
+      <button class="btn ${shown?'':'primary'}" data-reveal="${id}">${shown ? 'Sembunyikan pembahasan' : 'Lihat pembahasan'}</button>
+      <button class="btn" data-addredo="${id}" ${listed?'disabled':''}>${listed ? 'Ada di daftar Ulangi' : 'Tambah ke Ulangi'}</button>
+    </div>`;
+}
+function statusWord(q, sel){ return !has(sel) ? 'kosong' : q.s==='tkp' ? ptsOf(q, sel)+' poin' : sel===keyOf(q) ? 'benar' : 'salah'; }
+function renderOld(){
+  const h = oldEntry(); if (!h){ state.view = 'start'; return renderStart(); }
+  const en = CX[state.old.code], A = oldAttempt(h), f = state.filter;
+  const stat = id => statusOf(QBY[id], has(A.answers[id]) ? A.answers[id] : null);
+  const sts = SUBTESTS.filter(st => A.qids.some(id => QBY[id].s===st.key));
+  const tests = { all:()=>true, wrong:id=>stat(id)!=='ok', flag:id=>A.flags[id] }; sts.forEach(st => tests['st:'+st.key] = id => QBY[id].s===st.key);
+  const btn = (k, label) => `<button class="chipbtn ${f===k?'on':''}" data-filter="${k}">${label} ${A.qids.filter(tests[k]).length}</button>`;
+  app.className = 'wrap';
+  app.innerHTML = `
+  <div class="stack">
+    <header>
+      <button class="crumb" data-act="oldback">← ${esc(en.name)}</button>
+      <p class="eyebrow" style="margin-top:14px">${h.mode==='exam'?'Mode ujian':'Mode latihan'} · ${esc(fmtDate(h.date))}</p>
+      <h1 style="margin:6px 0 12px">Skor ${h.score} / ${h.max}</h1>
+      <p class="lede">Coba jawab dulu sebelum membuka pembahasan.</p>
+      ${A.known ? '' : '<p class="warnbox">Percobaan ini dikerjakan sebelum jawaban ikut disimpan, jadi jawabanmu tidak ditampilkan. Tambahkan sendiri soal yang masih sulit ke daftar Ulangi.</p>'}
+    </header>
+    <section>
+      <div class="filters" role="group" aria-label="Saring">
+        ${btn('all','Semua')}${A.known ? btn('wrong','Salah/belum maksimal')+btn('flag','Ditandai') : ''}${sts.length>1 ? sts.map(st => btn('st:'+st.key, st.short)).join('') : ''}
+      </div>
+      <div id="rvlist">${A.qids.map((id,i) => { if (!tests[f](id)) return ''; const q = QBY[id], d = SUB[q.d], st = ST[q.s];
+        return `<details class="rv ${A.known ? stat(id) : ''}" data-old="${id}">
+          <summary><span class="dot"></span><span class="rn">${pad(i+1)}</span><span class="rt">${esc(q.q)}</span>${A.flags[id]?'<span class="fl">tanda</span>':''}${A.known ? `<span class="chip">${statusWord(q, has(A.answers[id]) ? A.answers[id] : null)}</span>` : ''}<span class="chip d hide-sm" style="--dc:${d ? d.css : st.css}">${esc(d ? d.name : st.short)}</span></summary>
+          <div class="rbody">${oldBodyHTML(A, id)}</div>
+        </details>`; }).join('') || '<p class="note">Tidak ada soal di saringan ini.</p>'}</div>
+    </section>
+  </div>`;
+}
+function refreshOld(id){ const el = document.querySelector(`[data-old="${id}"] .rbody`), h = oldEntry(); if (el && h) el.innerHTML = oldBodyHTML(oldAttempt(h), id); }
+
 function startLabel(){ return state.startMode==='exam' ? 'Mulai ujian' : 'Mulai latihan'; }
 function histRowHTML(en, h){
   const mode = (h.mode==='exam' ? 'Ujian' : 'Latihan') + (h.sub && SUB[h.sub] ? ' · ' + esc(SUB[h.sub].name) : '');
@@ -696,14 +839,14 @@ function histRowHTML(en, h){
 }
 // per sub-materi breakdown, weakest first; attempts saved before this was recorded have no h.ds
 function histSubHTML(h){
-  if (!h.ds || h.sub) return '';
-  const groups = SUBTESTS.map(st => {
+  const groups = !h.ds || h.sub ? '' : SUBTESTS.map(st => {
     const rows = st.subs.filter(d => h.ds[d.key] && h.ds[d.key][1]).map(d => { const [ok, n, pts] = h.ds[d.key];
       return { name:d.name, pct:Math.round((st.key==='tkp' ? pts/n/5 : ok/n)*100), num: st.key==='tkp' ? `${fmtNum(pts/n)} poin` : `${ok}/${n}` }; })
       .sort((x,y) => x.pct-y.pct);
     return rows.length ? `<div><h3>${esc(st.short)}</h3><ul>${rows.map(r => `<li><span>${esc(r.name)}</span><span class="mono">${r.num} · ${r.pct}%</span></li>`).join('')}</ul></div>` : '';
   }).join('');
-  return groups ? `<tr class="hsub"><td colspan="5"><details><summary>Rincian sub-materi</summary><div class="hgrid">${groups}</div></details></td></tr>` : '';
+  const open = h.rv ? `<button class="btn sm" data-oldrun="${h.date}">Lihat soal dan pembahasan</button>` : '';
+  return groups || open ? `<tr class="hsub"><td colspan="5">${open}${groups ? `<details><summary>Rincian sub-materi</summary><div class="hgrid">${groups}</div></details>` : ''}</td></tr>` : '';
 }
 
 function topbarHTML(){
@@ -730,7 +873,8 @@ function optionsHTML(q, sel, mode, perm){
   return `<div class="opts${fig?' figopts':''}" role="radiogroup">${perm.map((orig,j)=>{
     const picked = sel===orig;
     let cls = 'opt' + (fig ? ' fopt' : ''), tag = '';
-    if (mode==='checked'){
+    if (mode==='view') cls += ' lock';
+    else if (mode==='checked'){
       cls += ' lock';
       if (tkp){ const w = q.w ? +q.w[orig] : 0; tag = w + ' poin' + (picked ? ' · pilihanmu' : '');
         if (w===5) cls += ' good'; else if (picked) cls += ' part'; }
@@ -740,7 +884,7 @@ function optionsHTML(q, sel, mode, perm){
     const text = q.o[orig]==null ? '' : String(q.o[orig]);
     const body = fig ? `<span class="otile" aria-hidden="true">${q.oimg[orig]||''}</span>` : `<span>${fmtText(text)}</span>`;
     const label = fig ? ` aria-label="Pilihan ${LETTERS[j]}${text ? ': '+esc(text) : ''}${tag ? ', '+esc(tag) : ''}"` : '';
-    return `<button type="button" class="${cls}" data-opt="${orig}" role="radio" aria-checked="${picked}"${label} ${mode==='checked'?'disabled':''}><span class="k">${LETTERS[j]}</span>${body}${tag?`<span class="tag">${tag}</span>`:''}</button>`;
+    return `<button type="button" class="${cls}" data-opt="${orig}" role="radio" aria-checked="${picked && mode!=='view'}"${label} ${mode==='live'?'':'disabled'}><span class="k">${LETTERS[j]}</span>${body}${tag?`<span class="tag">${tag}</span>`:''}</button>`;
   }).join('')}</div>`;
 }
 
@@ -920,6 +1064,16 @@ function renderResults(){
         <div class="kv"><span>Waktu <b>${esc(fmtDur(R.timeUsed))}</b></span><span>Dijawab <b>${R.answered}</b></span><span>Kosong <b>${unans}</b></span><span>Ditandai <b>${flaggedCount()}</b></span></div>
         <p class="note" style="margin-top:12px">Lulus SKD berarti setiap subtes mencapai ambang batasnya sendiri (TWK ${ST.twk.pass}, TIU ${ST.tiu.pass}, TKP ${ST.tkp.pass}). Garis pada cincin hanya menandai jumlah ketiganya (${fmtNum(tsum, full?0:1)}), bukan syarat kelulusan. Peserta yang lulus ambang batas kemudian diurutkan berdasarkan skor total.</p>
       </div>`;
+  } else if (en.kind==='redo'){
+    const good = a.qids.filter(id => has(a.answers[id]) && isGood(QBY[id], a.answers[id])), done = good.filter(id => state.redo[id] && state.redo[id].done).length;
+    scorePanel = `
+      ${ringHTML(good.length/R.total, 1, good.length===R.total, String(good.length), 'dari '+R.total, 'soal benar', `${good.length} dari ${R.total} soal benar`)}
+      <div>
+        <p class="verdict ${good.length===R.total?'pass':'fail'}">${good.length} dari ${R.total} soal benar</p>
+        <p style="margin:10px 0">${done ? `${done} soal sudah dikuasai dan keluar dari daftar. ` : ''}${good.length-done ? `${good.length-done} soal perlu dijawab benar sekali lagi di hari lain. ` : ''}${R.answered-good.length ? `${R.answered-good.length} soal masih salah dan tetap di daftar.` : ''}</p>
+        <div class="kv"><span>Waktu <b>${esc(fmtDur(R.timeUsed))}</b></span><span>Dijawab <b>${R.answered}</b></span><span>Kosong <b>${unans}</b></span></div>
+        ${en.kind==='redo' && R.sts.includes('tkp') ? '<p class="note" style="margin-top:12px">Untuk TKP, pilihan bernilai 4 atau 5 poin dihitung benar.</p>' : ''}
+      </div>`;
   } else {
     const st = ST[en.s], S = R.per[st.key];
     const verdict = S.pass ? (S.full ? `Memenuhi ambang batas ${st.short}` : `Setara memenuhi ambang batas ${st.short}`) : (S.full ? `Belum memenuhi ambang batas ${st.short}` : `Belum mencapai ambang setara ${st.short}`);
@@ -970,7 +1124,7 @@ function renderResults(){
       <h2>Per sub-materi</h2>
       <p class="muted" style="font-size:14px">TWK dan TIU: persentase jawaban benar. TKP: rata-rata poin sebagai persentase dari 5. Garis tipis di setiap batang menandai persentase setara ambang batas subtesnya (${esc(tickNote)}).</p>
       <div style="margin-top:6px">${subRows}</div>
-      ${weakest && weakest.pct < 80 ? `<p class="note" style="margin-top:16px">Sub-materi terlemah: <b style="color:var(--fg)">${esc(SUB[weakest.key] ? SUB[weakest.key].name : weakest.key)}</b> (${weakest.pct}%). Buka soal yang belum tepat di bawah dan baca pembahasannya sebelum percobaan berikutnya.</p>` : (weakest ? `<p class="note" style="margin-top:16px">Semua sub-materi sudah 80% atau lebih. Coba lagi dengan mode ujian${en.kind==='sim' && en.pkg ? ' atau paket lain' : ''}.</p>` : '')}
+      ${weakest && weakest.pct < 80 ? `<p class="note" style="margin-top:16px">Sub-materi terlemah: <b style="color:var(--fg)">${esc(SUB[weakest.key] ? SUB[weakest.key].name : weakest.key)}</b> (${weakest.pct}%). Buka soal yang belum tepat di bawah dan baca pembahasannya sebelum percobaan berikutnya.</p>` : (weakest && en.kind!=='redo' ? `<p class="note" style="margin-top:16px">Semua sub-materi sudah 80% atau lebih. Coba lagi dengan mode ujian${en.kind==='sim' && en.pkg ? ' atau paket lain' : ''}.</p>` : '')}
     </section>
 
     <section>
@@ -1028,22 +1182,26 @@ function historyEntry(a){
   const R = a.result, subs = {};
   R.sts.forEach(k => { const S = R.per[k]; subs[k] = [S.score, S.max, S.pass]; });
   const ds = {}; for (const k in R.perSub){ const D = R.perSub[k]; ds[k] = [D.correct, D.count, D.pts]; }   // per sub-materi
-  return { date:a.submittedAt, mode:a.mode, sub:a.sub||null, n:R.total, score:R.score, max:R.max, pass:R.pass, subs, ds, timeUsed:R.timeUsed };
+  return { date:a.submittedAt, mode:a.mode, sub:a.sub||null, n:R.total, score:R.score, max:R.max, pass:R.pass, subs, ds, timeUsed:R.timeUsed,
+    rv:{ q:a.qids.slice(), a:a.qids.map(id => has(a.answers[id]) ? a.answers[id] : -1), p:a.qids.map(id => permOf(a, QBY[id]).join('')), f:a.qids.filter(id => a.flags[id]) } };
 }
 function submit(){
   const a = attempt(); if (!a || a.submittedAt) return;
   a.submittedAt = Date.now(); if (a.mode==='exam' && a.submittedAt > a.endsAt) a.submittedAt = a.endsAt;
   a.result = grade(a);
-  const h = histOf(a.exam); h.push(historyEntry(a));
-  state.history[a.exam] = h.slice(-30);
-  state.lastUsed[a.exam] = a.qids.slice();
+  recordRedo(a);
+  if (a.exam!==REDO.code){
+    const h = histOf(a.exam); h.push(historyEntry(a));
+    state.history[a.exam] = h.slice(-30);
+    state.lastUsed[a.exam] = a.qids.slice();
+  }
   state.view = 'results'; state.reviewing = false; state.confirming = false; state.filter = 'all';
   persist(); render();
 }
 function start(){
   const en = entry(); const sub = validSub(en, state.drillSub[en.code]);
   if (planFor(en, sub).n === 0) return;
-  state.attempts[en.code] = newAttempt(en, state.startMode, sub, state.avoidRepeat); state.view = 'exam'; state.reviewing = false; state.confirming = false;
+  state.attempts[en.code] = newAttempt(en, en.kind==='redo' ? 'practice' : state.startMode, sub, state.avoidRepeat); state.view = 'exam'; state.reviewing = false; state.confirming = false;
   persist(); render(); window.scrollTo({top:0});
 }
 function leaveToStart(){ delete state.attempts[state.exam]; state.view = 'start'; persist(); render(); window.scrollTo({top:0}); }
@@ -1053,10 +1211,14 @@ app.addEventListener('click', e => {
   const cell = e.target.closest('[data-goto]'); if (cell) { goto(+cell.dataset.goto); return; }
   const fb = e.target.closest('[data-filter]'); if (fb) { state.filter = fb.dataset.filter; render(); return; }
   const oc = e.target.closest('[data-open]'); if (oc) { if (!oc.disabled) openExam(oc.dataset.open); return; }
+  const or = e.target.closest('[data-oldrun]'); if (or) { openOld(+or.dataset.oldrun); return; }
+  const rvl = e.target.closest('[data-reveal]'); if (rvl) { const id = rvl.dataset.reveal; state.old.show[id] = !state.old.show[id]; refreshOld(id); return; }
+  const ar = e.target.closest('[data-addredo]'); if (ar) { const id = ar.dataset.addredo, rec = state.redo[id]; state.redo[id] = { n:(rec ? rec.n : 0)+1, ok:[] }; persist(); refreshOld(id); return; }
   const t = e.target.closest('[data-act]'); if (!t) return;
   const act = t.dataset.act;
   if (act==='start') start();
   else if (act==='hub'){ state.view='hub'; state.exam=null; render(); window.scrollTo({top:0}); }
+  else if (act==='oldback') openExam(state.old.code);
   else if (act==='resume'){ state.view='exam'; state.reviewing=false; render(); }
   else if (act==='discard'){ delete state.attempts[state.exam]; persist(); render(); }
   else if (act==='prev') goto(attempt().cur-1);
@@ -1102,7 +1264,10 @@ function loadBank(){
 function restore(hot){
   if (hot && hot.state){ state = hot.state; return; }
   const saved = lsGet(LS_KEY) || {};
-  state.history = saved.history || {}; state.lastUsed = saved.lastUsed || {}; state.drillSub = saved.drillSub || {};
+  state.history = saved.history || {}; state.lastUsed = saved.lastUsed || {}; state.drillSub = saved.drillSub || {}; state.redo = saved.redo || {};
+  // attempts saved before questions were recorded: the latest one per exam can still be listed from lastUsed (without the answers)
+  for (const code in state.history){ const h = state.history[code], last = h[h.length-1], ids = state.lastUsed[code];
+    if (last && !last.rv && ids && ids.length===last.n) last.rv = { q:ids.slice() }; }
   if (saved.startMode==='exam' || saved.startMode==='practice') state.startMode = saved.startMode;
   if (typeof saved.avoidRepeat==='boolean') state.avoidRepeat = saved.avoidRepeat;
   const attempts = saved.attempts || {};
